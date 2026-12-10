@@ -126,11 +126,53 @@ let passiQuinta = 0;
 let passoN = 0;
 let prossimaQuinta = PASSO_QUINTA;
 
+/* L'ANCORA FERMA L'ARMONIA, NON IL PEZZO. Alzata, il passo di quinta non
+   scatta più da sé e la tonalità la sceglie una mano. Tutto il resto continua:
+   baricentro, fasi, materiale, le due influenze. Fermare anche quelli non
+   sarebbe ancorare, sarebbe mettere in pausa — e la pausa ce l'ha già il suo
+   comando.
+
+   Sta qui e non nel modello perché è armonia, e l'armonia è di questo file:
+   `deriva.js` non conosce nessuno, e un interruttore che possiede da sé non
+   gli fa conoscere nessuno. È la differenza con `MODI`, che decide del
+   MATERIALE e quindi vive in `model.js`.
+
+   `ultimoT` è l'ultimo istante visto, e serve solo all'ancora: vedere
+   `avanzaDeriva`.                                                          */
+let tonalitaFerma = false;
+let ultimoT = 0;
+
 /* L'indice della tonalità corrente, da 0 a 11 in semitoni sopra il do. Il
    modello espone un NUMERO, non un nome: "Sol" e "G" e "Ré" sono la stessa
    cosa detta in tre lingue, e le parole stanno in i18n.js come tutte le
    altre. Il doppio modulo serve perché `quinta` può essere negativa.      */
 function tonalita() { return ((quinta * 7) % 12 + 12) % 12; }
+
+/* Le dodici tonalità NELL'ORDINE DEL CIRCOLO, non in quello della scala: la
+   posizione k del circolo è la tonalità `(k · 7) % 12`. La tavola sta qui e
+   non nel disegno perché è la stessa aritmetica di `tonalita()` — il sette è
+   il passo di quinta — e due copie di quel sette si scollerebbero al primo
+   ritocco. Chi disegna il circolo legge questa, e chi sceglie una tonalità a
+   mano ci passa dentro.                                                    */
+const CIRCOLO = Array.from({ length: 12 }, (_, k) => (k * 7) % 12);
+
+/* Che tonalità sarà fra n passi — o che cos'era n passi fa, se n è negativo.
+   La parola sturmiana è deterministica e si percorre nei due versi: il passo
+   che ha portato QUI è `floor(passoN·α) − floor((passoN−1)·α)`, quindi
+   tornare indietro è sottrarre quello che si era sommato.
+
+   Serve al circolo delle quinte, che mostra DOVE SI ANDRÀ oltre a dove si è:
+   il passo è regolare per scelta, e una figura che dicesse solo il presente
+   racconterebbe metà della promessa. Qui non si calcola nessuno stato — si
+   legge un cammino che esiste già.                                         */
+function tonalitaFra(n) {
+  let q = quinta;
+  for (let k = 0; k < n; k++)
+    q += (Math.floor((passoN + k + 1) * ALFA) - Math.floor((passoN + k) * ALFA)) ? 1 : -1;
+  for (let k = 0; k > n; k--)
+    q -= (Math.floor((passoN + k) * ALFA) - Math.floor((passoN + k - 1) * ALFA)) ? 1 : -1;
+  return ((q * 7) % 12 + 12) % 12;
+}
 
 /* Venticinque frequenze, cinque ottave per cinque gradi, da 65 Hz a 1975 Hz.
    Erano venti su quattro ottave: la quinta ottava è lo spazio in cui il
@@ -191,6 +233,16 @@ function avanzaDeriva(t) {
   deriva.head   = misto(t, 3, 1, 5);
   deriva.corpo  = misto(t, 4, 5, 0);
 
+  /* L'ancora congela il CONTO ALLA ROVESCIA invece di fermarlo in un punto
+     qualunque: spingendo `prossimaQuinta` insieme al tempo, i secondi che
+     restavano al prossimo passo sono ancora quelli quando l'ancora si leva.
+     È la stessa promessa che la pausa fa per i cicli — si riprende da dov'era
+     — estesa alla modulazione. Un `dt` negativo varrebbe zero, ma qui il tempo
+     è quello del motore audio e indietro non va.                          */
+  const dt = t > ultimoT ? t - ultimoT : 0;
+  ultimoT = t;
+  if (tonalitaFerma) { prossimaQuinta += dt; return; }
+
   if (t >= prossimaQuinta) {
     const su = Math.floor((passoN + 1) * ALFA) - Math.floor(passoN * ALFA);
     passoN++;
@@ -199,6 +251,35 @@ function avanzaDeriva(t) {
     prossimaQuinta = t + PASSO_QUINTA;
     costruisciCampo();
   }
+}
+
+/* UNA TONALITÀ SCELTA A MANO, e si sceglie quale e non «la prossima»: il
+   circolo in fondo alla pagina ha dodici posizioni e ci si va sopra. È il solo
+   posto in cui l'armonia obbedisce invece di andare per conto suo, e c'è solo
+   con l'ancora alzata — una mano sul volante di una cosa che sta già guidando
+   non è un comando, è un dubbio.
+
+   `quinta` si riscrive e `passoN` NO: il cammino sturmiano riprende da dove
+   sarebbe andato, traslato. È la differenza fra spostare il pezzo e barare sul
+   dado — la direzione dei passi futuri resta quella che era.
+
+   `passiQuinta` invece avanza, perché conta le modulazioni avvenute e questa è
+   avvenuta: è anche così che lo scheduler se ne accorge e rinnova il materiale,
+   senza che questo file sappia che esiste uno scheduler.
+
+   E il prossimo passo si rimanda di un giro intero: chi ha appena scelto una
+   tonalità non se la vede cambiare fra dieci secondi quando leva l'ancora.
+
+   Quello che NON fa è proteggere le tenute già in aria: una tenuta lunga può
+   restare fuori collezione finché finisce. È il prezzo di una modulazione
+   decisa adesso, e si sente come si sente una modulazione.                 */
+function scegliTonalita(i, t) {
+  if (i === tonalita()) return false;
+  quinta = ((i * 7) % 12 + 12) % 12;
+  passiQuinta++;
+  prossimaQuinta = t + PASSO_QUINTA;
+  costruisciCampo();
+  return true;
 }
 
 /* Dove sta il baricentro, in −1..1: lo legge la corsia lunga della fascia.

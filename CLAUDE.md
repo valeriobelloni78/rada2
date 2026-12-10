@@ -70,6 +70,38 @@ direzione — su o giù di una quinta — viene da una parola sturmiana su 1/φ,
 non è periodica. In un verso o nell'altro cambia comunque una nota su cinque,
 quindi il passo resta inudibile come prima.
 
+**L'ANCORA FERMA L'ARMONIA, NON IL PEZZO.** `tonalitaFerma` in `deriva.js`:
+alzata, il passo di quinta non scatta più da sé e la tonalità la sceglie una
+mano sul circolo in fondo alla pagina. Baricentro, fasi e influenze continuano
+— fermare anche quelli non sarebbe ancorare, sarebbe mettere in pausa, e la
+pausa ha già il suo comando. Lo stato sta in `deriva.js` e non nel modello
+perché è armonia, e un interruttore che quel file possiede da sé non gli fa
+conoscere nessuno: è la differenza con `MODI`, che decide del materiale.
+
+L'ancora **congela il conto alla rovescia** invece di fermarlo in un punto
+qualunque: a passo fermo `prossimaQuinta` scorre insieme al tempo, quindi
+levandola si riparte coi secondi che restavano. È la promessa della pausa — si
+riprende da dov'era — estesa alla modulazione. Misurato: zero secondi di
+scarto in quattro secondi d'ancora, e il conto riprende a scendere appena si
+leva.
+
+**Il segno in fondo tira con sé i due modi del materiale, nei due versi.**
+Gettare l'ancora è un gesto solo e ferma tutto ciò che si rinnova da sé:
+l'armonia qui, le idee lassù. Dopo restano indipendenti — si può rimettere in
+deriva il materiale di una classe sola, ed è il caso di chi vuole la tonalità
+ferma e le idee vive — ma in quello stato non ci si finisce senza averlo
+chiesto. È il verso opposto a quello di Hiroshi, dove sono i due modi a
+decidere del passo: lì l'ancora non ha un segno proprio, qui sì, e il segno
+comanda.
+
+**Scegliere una tonalità non avanza `passoN`.** Il cammino sturmiano riprende
+da dove sarebbe andato, traslato: la direzione dei passi futuri resta quella
+che era. `passiQuinta` invece avanza, perché conta le modulazioni avvenute e
+questa è avvenuta — ed è anche così che lo scheduler se ne accorge e rinnova il
+materiale, senza che `deriva.js` sappia che esiste uno scheduler. Quello che la
+scelta a mano **non** fa è proteggere le tenute già in aria: una tenuta lunga
+può restare fuori collezione finché finisce.
+
 **I periodi restano coprimi a due a due, ma non sono più la promessa.** Se due
 linee condividono un divisore tornano insieme presto e la trama collassa in un
 motivo riconoscibile: la regola serve ancora, e vale per ogni serie in `MOODS`
@@ -525,6 +557,40 @@ accento: la lente è uno stato, e in questo progetto l'arancione segna un evento
 accende solo se l'evento è `corrente` **e** si è aperto da meno di mezzo
 secondo: le due condizioni insieme garantiscono un accento alla volta. Legarlo
 alla sola `corrente` terrebbe un disco acceso anche mezzo minuto.
+
+**IL CIRCOLO DELLE QUINTE È SVG E BOTTONI, non canvas.** Sta in fondo alla
+pagina, sotto il segno dell'ancora, e segue la regola dei quadranti: l'SVG
+porta gli anelli, le dodici tacche e gli archi — segni, non parole — e i dodici
+nomi sono bottoni HTML veri, posati sopra in percentuale. Le parole con
+tracking sono HTML in tutta la pagina, e dodici bottoni veri portano con sé
+tastiera, nome accessibile e stato premuto senza che si debba rifare niente a
+mano. Non è una seconda tela: la regola della tela unica parla di canvas dentro
+un `requestAnimationFrame`, e qui non c'è né l'uno né l'altro — il circolo si
+riscrive quando la tonalità cambia, cioè ogni due minuti e mezzo, non trenta
+volte al secondo.
+
+**È un cerchio perché il circolo delle quinte lo è.** Su una striscia il fa e
+il do starebbero ai due capi e sembrerebbero lontanissimi, mentre sono a un
+passo. Due anelli: fuori le dodici note, le tacche e l'arco della collezione;
+dentro le due toniche.
+
+**Le note in uso sono un ARCO, non cinque segni.** `GRADI` è 0, 2, 4, 7, 9, che
+sul circolo cade a 0, +2, +4, +1, +3: la collezione è letteralmente cinque
+posizioni contigue, e un passo di quinta la sposta di una — da un capo esce una
+nota, dall'altro ne entra una. Quella che entrerà è il tratteggio in fondo
+all'arco, dalla parte dove si andrà.
+
+**Le due barrette crescono in versi OPPOSTI**, quella di adesso dall'anello
+verso fuori e quella del prossimo passo verso dentro: sono due istanti dello
+stesso cammino, e due segni che crescessero dalla stessa parte si conterebbero
+come uno lungo il doppio. Quella di fuori non arriva all'anello grande, o si
+leggerebbe come un raggio fra la tonica e la collezione — vero, ma già detto
+dall'arco.
+
+**Con l'ancora alzata il tratteggio e la barretta muta spariscono.** Indicano
+una meta, e a passo fermo quella meta non arriva: un segno che dice dove si
+andrà mentre non si va da nessuna parte è un disegno che mente. L'arancione
+resta uno solo, sulla tonica di adesso.
 
 **IL MIRINO E IL FILO DELLA TENUTA NON CI SONO PIÙ, e non vanno rimessi.**
 Erano due segni al centro: un punto che lampeggiava con le gocce, un anello che

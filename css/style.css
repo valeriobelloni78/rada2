@@ -581,6 +581,68 @@ input[type=range]:focus-visible{outline:1.5px solid var(--amber);outline-offset:
 .docLink:hover{color:var(--ink);border-bottom-color:var(--hair)}
 .docLink:focus-visible{outline:1.5px solid var(--amber);outline-offset:3px}
 
+/* ------------------------------------------------- l'ancora e il circolo */
+/* In fondo, e al centro: è l'ultimo comando della pagina e il solo che non
+   appartenga a una delle due classi — i blocchi sopra sono tutti in griglia
+   a due o a otto colonne, e mettere questo in una di quelle griglie lo
+   farebbe sembrare l'undicesima manopola.
+
+   Il titoletto nomina l'oggetto perché il segno, da solo, sarebbe il quinto
+   quadro identico agli altri quattro. I quattro di sopra possono farne a
+   meno: stanno dentro la colonna che li nomina già.                       */
+.ancoraBlocco{
+  margin-top:34px;
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+}
+.ancoraBlocco .colTitolo{margin:0}
+.ancoraSegno{display:flex;justify-content:center}
+
+/* IL CIRCOLO: un quadrato, perché dentro ci sta un cerchio. L'SVG e i dodici
+   bottoni stanno nello stesso riquadro e si allineano da soli — il disegno
+   lavora in un `viewBox` di 200 e i nomi si posano in percentuale, quindi la
+   figura è la stessa a qualunque misura senza che nessuno ricollochi niente.
+
+   I nomi sono HTML e non testo SVG: le parole con tracking sono HTML in
+   tutta la pagina, e dodici bottoni veri portano con sé tastiera, nome
+   accessibile e stato premuto senza che si debba rifare niente a mano.    */
+.quinteTela{
+  position:relative;
+  width:100%;max-width:234px;aspect-ratio:1;
+}
+.quinteTela svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+
+.quinteFilo{fill:none;stroke:var(--hair);stroke-width:1}
+.quinteTacca{stroke:var(--hair);stroke-width:1}
+/* Le tacche dell'anello interno sono più tenui delle altre: sono la scala
+   sotto le due barrette, non un secondo giro di note.                     */
+.quinteTaccaInterna{stroke:var(--hair);stroke-width:1;opacity:.55}
+.quinteTaccaTonica{stroke:var(--ink);stroke-width:1}
+/* La collezione in uso: una barra sola per cinque note contigue. */
+.quinteCollezione{fill:none;stroke:var(--ink-2);stroke-width:3}
+/* Quella che entrerà al prossimo passo, tratteggiata e muta. */
+.quinteEntra{fill:none;stroke:var(--dust);stroke-width:1.8;stroke-dasharray:2 2.5}
+/* Le due toniche, e crescono in versi opposti. L'arancione è l'unico accento
+   di questa figura, ed è un evento appena avvenuto: la tonalità di adesso. */
+.quinteTonica{stroke:var(--amber);stroke-width:3}
+.quinteMeta{stroke:var(--dust);stroke-width:2.4}
+
+/* I dodici nomi. Quattro gradi di grigio e non tre: tonica, meta, in uso,
+   fuori — la meta scavalca «in uso» perché il prossimo passo può cadere
+   dentro la collezione, e lì le due informazioni si sovrapporrebbero.    */
+.notaQuinte{
+  position:absolute;transform:translate(-50%,-50%);
+  appearance:none;border:0;background:transparent;padding:3px 4px;
+  font-family:var(--sans);font-weight:400;
+  font-size:8.5px;letter-spacing:.12em;line-height:1;
+  color:var(--hair);cursor:pointer;transition:color .2s;
+}
+.notaQuinte.inUso{color:var(--dust)}
+.notaQuinte.meta{color:var(--ink-2)}
+.notaQuinte.tonica{color:var(--ink);font-size:10px}
+.notaQuinte:disabled{cursor:default}
+.notaQuinte:not(:disabled):hover{color:var(--amber)}
+.notaQuinte:focus-visible{outline:1.5px solid var(--amber);outline-offset:1px}
+
 /* --------------------------------------------------------------- la firma */
 .firma{
   margin-top:26px;

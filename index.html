@@ -200,6 +200,28 @@
     <div class="moods" id="droniMoods"></div>
   </div>
 
+  <!-- ------------------------------------------------------------ l'ancora
+       In fondo, dove si va quando si smette di regolare e si comincia a
+       suonarci sopra. Il segno ha la stessa grammatica di quelli di classe —
+       un quadro che mostra lo stato e una parola che lo nomina — ma governa
+       l'ARMONIA invece del materiale: alzata l'ancora, la tonalità smette di
+       modulare da sé e si sceglie sul circolo qui sotto.
+
+       Il circolo lo costruisce ui.js: un SVG per gli anelli e le tacche,
+       dodici bottoni nativi per i nomi delle note. Le parole restano HTML,
+       come tutte le parole con tracking della pagina, e con loro restano la
+       tastiera e il lettore di schermo.                                 -->
+  <div class="ancoraBlocco">
+    <!-- Il titoletto nomina l'OGGETTO, il segno sotto ne dice lo stato. I
+         quattro segni di classe tengono il proprio oggetto fuori campo
+         perché stanno dentro la colonna che lo nomina già; questo sta da
+         solo in fondo alla pagina, e senza una parola sopra sarebbe un
+         quinto quadro identico agli altri quattro.                     -->
+    <span class="colTitolo" data-i18n="ton.titolo">Tonalità</span>
+    <div class="ancoraSegno" id="ancoraSegno"></div>
+    <div class="quinteTela" id="quinteTela"></div>
+  </div>
+
   <!-- ----------------------------------------------------------- la firma
        Un filo, e sotto i crediti. La riga separa senza chiudere: la pagina
        non ha scatole, e un rettangolo qui sarebbe l'unico.

@@ -43,6 +43,11 @@ function readouts() {
      tonalità sono già una tavola per lingua.                             */
   $("quinte").textContent = T("quinte", { q: fmtInt(passiQuinta) });
   $("nota").textContent   = tonalitaName(tonalita());
+
+  /* Il circolo in fondo legge gli stessi due numeri, e si riscrive solo
+     quando cambiano: un passo di quinta ogni due minuti e mezzo, non otto
+     volte al secondo come questa funzione.                                */
+  syncQuinte();
 }
 setInterval(readouts, 120);
 
@@ -355,6 +360,223 @@ function syncModi() {
   }
 }
 
+/* --- l'ancora e il circolo delle quinte --------------------------------------
+   IN FONDO ALLA PAGINA, dove si va quando si smette di regolare e si comincia
+   a suonarci sopra. Il segno dell'ancora ha la stessa grammatica dei quattro
+   segni di classe — quadro arancione e «deriva» mentre la tonalità modula da
+   sé, quadro d'inchiostro e «ancora» quando sta ferma — ma governa l'ARMONIA e
+   non il materiale, e per questo sta accanto al circolo invece che nelle
+   colonne di linea.
+
+   L'ANCORA NON È UNA PAUSA. Ferma il passo di quinta e basta: baricentro,
+   fasi, materiale e le due influenze continuano. Fermare anche quelli
+   vorrebbe dire mettere in pausa il pezzo, che ha già il suo comando.
+
+   IL CIRCOLO È UN CERCHIO perché il circolo delle quinte lo è: su una striscia
+   il fa e il do starebbero ai due capi e sembrerebbero lontanissimi, mentre
+   sono a un passo. Due anelli concentrici: FUORI le dodici note, le tacche e
+   l'arco della collezione in uso; DENTRO le due toniche, quella di adesso in
+   arancione e quella del prossimo passo in grigio muto.
+
+   LE NOTE IN USO SONO UN ARCO, non cinque segni. Una pentatonica anemitonica è
+   cinque quinte di fila — `GRADI` è 0, 2, 4, 7, 9, che sul circolo cade a 0,
+   +2, +4, +1, +3 — quindi la collezione è letteralmente cinque posizioni
+   contigue. Un passo di quinta la sposta di una: da un capo esce una nota,
+   dall'altro ne entra una, e quella che entrerà è il tratteggio in fondo
+   all'arco, dalla parte dove si andrà.
+
+   LE DUE BARRETTE CRESCONO IN VERSI OPPOSTI — quella di adesso dall'anello
+   verso fuori, quella del prossimo passo verso dentro — e non è decorazione:
+   sono due istanti dello stesso cammino, e due segni che crescessero dalla
+   stessa parte si conterebbero come uno lungo il doppio. Quella di fuori non
+   arriva all'anello grande, o si leggerebbe come un raggio che unisce i due
+   cerchi, cioè un legame fra la tonica e la collezione: vero, ma già detto
+   dall'arco, e un secondo modo di dire la stessa cosa è il modo in cui un
+   disegno comincia a mentire.
+
+   CON L'ANCORA ABBASSATA IL TRATTEGGIO E LA BARRETTA MUTA SPARISCONO. Indicano
+   una meta, e a passo fermo quella meta non arriva: un segno che indica dove si
+   andrà mentre non si va da nessuna parte è un disegno che mente.
+
+   SVG E BOTTONI NATIVI, come i quadranti: l'SVG porta gli anelli, le tacche e
+   gli archi — segni, non parole — e i dodici nomi sono bottoni HTML veri. Le
+   parole con tracking sono HTML in tutta la pagina, e qui il vantaggio è
+   doppio: dodici bottoni veri portano con sé tastiera, nome accessibile e
+   stato premuto senza che si debba rifare niente a mano.                  */
+const Q_R = 68;                  // l'anello di fuori, dove stanno le note
+const Q_r = 53;                  // l'anello di dentro, dove stanno le toniche
+const Q_VANO = Q_R - Q_r;
+const Q_NOMI = 84;               // il raggio su cui cadono i dodici nomi
+
+const angQ = k => (k * 30 - 90) * Math.PI / 180;      // 0 è in cima, si gira orario
+const puntoQuinte = (k, raggio) =>
+  [100 + raggio * Math.cos(angQ(k)), 100 + raggio * Math.sin(angQ(k))];
+
+/* Un arco di circonferenza come tracciato SVG. `da` e `quante` sono in
+   posizioni del circolo, non in gradi: qui si ragiona per note.           */
+function arcoQuinte(da, quante, raggio) {
+  const [x0, y0] = puntoQuinte(da, raggio);
+  const [x1, y1] = puntoQuinte(da + quante, raggio);
+  const grande = quante * 30 > 180 ? 1 : 0;
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${raggio} ${raggio} 0 ${grande} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+
+function segnoSvg(tag, attr, classe) {
+  const e = document.createElementNS(NS_SVG, tag);
+  for (const k in attr) e.setAttribute(k, attr[k]);
+  if (classe) e.setAttribute("class", classe);
+  return e;
+}
+
+/* Una tacca radiale: da un raggio all'altro, sulla stessa posizione.      */
+function taccaQuinte(k, da, a, classe) {
+  const [x0, y0] = puntoQuinte(k, da);
+  const [x1, y1] = puntoQuinte(k, a);
+  return segnoSvg("line", { x1: x0.toFixed(2), y1: y0.toFixed(2),
+                            x2: x1.toFixed(2), y2: y1.toFixed(2) }, classe);
+}
+
+const QUINTE = (() => {
+  const tela = $("quinteTela");
+  const svg = document.createElementNS(NS_SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 200 200");
+  svg.setAttribute("aria-hidden", "true");          // i nomi sono i bottoni
+
+  svg.append(
+    segnoSvg("circle", { cx: 100, cy: 100, r: Q_R }, "quinteFilo"),
+    segnoSvg("circle", { cx: 100, cy: 100, r: Q_r }, "quinteFilo"),
+  );
+
+  /* La barra della collezione e il tratteggio di quella che entrerà: due
+     tracciati soli, riscritti a ogni passo invece che ricostruiti.        */
+  const collezione = segnoSvg("path", {}, "quinteCollezione");
+  const entra      = segnoSvg("path", {}, "quinteEntra");
+  svg.append(collezione, entra);
+
+  /* Le dodici tacche di fuori e di dentro. Quelle di dentro esistono perché
+     le due barrette dicono DOVE, e senza una scala sotto direbbero «da
+     qualche parte».                                                       */
+  const tacche = [];
+  for (let k = 0; k < 12; k++) {
+    const fuori = taccaQuinte(k, Q_R - 4, Q_R, "quinteTacca");
+    svg.append(fuori, taccaQuinte(k, Q_r, Q_r + 3, "quinteTaccaInterna"));
+    tacche.push(fuori);
+  }
+
+  const tonica = taccaQuinte(0, Q_r, Q_r + Q_VANO * 0.62, "quinteTonica");
+  const meta   = taccaQuinte(0, Q_r - Q_VANO * 0.52, Q_r, "quinteMeta");
+  svg.append(tonica, meta);
+  tela.appendChild(svg);
+
+  /* I dodici nomi: bottoni veri, posati sopra il disegno alle stesse
+     posizioni. In percentuale e non in pixel, così seguono il cerchio a
+     qualunque misura senza che nessuno li ricollochi.                     */
+  const note = [];
+  for (let k = 0; k < 12; k++) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "notaQuinte";
+    b.style.left = (50 + Q_NOMI / 2 * Math.cos(angQ(k))) + "%";
+    b.style.top  = (50 + Q_NOMI / 2 * Math.sin(angQ(k))) + "%";
+    b.dataset.nota = CIRCOLO[k];
+    b.onclick = () => {
+      /* Il tempo glielo passa chi lo conosce: `deriva.js` sta in cima alla
+         catena e non ha mai visto un AudioContext. A motore spento vale zero,
+         che è esattamente dove sta la deriva prima del primo passo.        */
+      if (scegliTonalita(CIRCOLO[k], ctx ? ctx.currentTime : 0)) syncQuinte(true);
+    };
+    tela.appendChild(b);
+    note.push(b);
+  }
+  return { collezione, entra, tacche, tonica, meta, note };
+})();
+
+/* Il segno dell'ancora: stessa fabbrica dei quattro segni di classe, perché è
+   lo stesso oggetto detto di un'altra cosa.
+
+   L'ANCORA TIRA CON SÉ I DUE MODI DEL MATERIALE, e in tutti e due i versi.
+   Gettarla è un gesto solo e ferma tutto ciò che si rinnova da sé: l'armonia
+   qui, le idee lassù. Lasciare il materiale in deriva mentre la tonalità sta
+   ferma darebbe uno strumento che cambia sotto le dita a tonalità costante —
+   che è la metà meno utile delle due, perché chi ancora lo fa per suonarci
+   sopra, e suonarci sopra vuole un pezzo che resti quello.
+
+   I tre segni restano comunque indipendenti DOPO: ancorata la tonalità, si può
+   rimettere in deriva il materiale di una classe sola, ed è il caso di chi
+   vuole la tonalità ferma e le idee vive. Quello che non si può più fare è
+   trovarsi in quello stato senza averlo chiesto.                           */
+const ANCORA = costruisciSegno($("ancoraSegno"), "segnoAncora", () => {
+  tonalitaFerma = !tonalitaFerma;
+  MODI.gocce = MODI.tessuti = tonalitaFerma ? "ancora" : "deriva";
+  syncModi();
+  syncQuinte(true);
+});
+
+/* Una memoria di tre numeri per non riscrivere il DOM trenta volte al minuto:
+   il circolo cambia a ogni passo di quinta, cioè ogni due minuti e mezzo.  */
+let quinteViste = "";
+
+function syncQuinte(forza) {
+  const qui = tonalita(), poi = tonalitaFra(1), ferma = tonalitaFerma;
+  const firma = qui + "/" + poi + "/" + (ferma ? 1 : 0) + "/" + lang;
+  if (!forza && firma === quinteViste) return;
+  quinteViste = firma;
+
+  const iQui = CIRCOLO.indexOf(qui), iPoi = CIRCOLO.indexOf(poi);
+  const su = ((iPoi - iQui + 12) % 12) === 1;
+  const iEntra = ((su ? iQui + 5 : iQui - 1) + 12) % 12;
+
+  /* Dalla tacca prima della prima nota a quella dopo l'ultima: si legge
+     «queste cinque» e non «da qui a qui».                                 */
+  QUINTE.collezione.setAttribute("d", arcoQuinte(iQui - 0.4, 4.8, Q_R));
+  QUINTE.entra.setAttribute("d", arcoQuinte(iEntra - 0.4, 0.8, Q_R));
+  QUINTE.entra.style.display = ferma ? "none" : "";
+  QUINTE.meta.style.display  = ferma ? "none" : "";
+
+  const [tx0, ty0] = puntoQuinte(iQui, Q_r);
+  const [tx1, ty1] = puntoQuinte(iQui, Q_r + Q_VANO * 0.62);
+  QUINTE.tonica.setAttribute("x1", tx0.toFixed(2));
+  QUINTE.tonica.setAttribute("y1", ty0.toFixed(2));
+  QUINTE.tonica.setAttribute("x2", tx1.toFixed(2));
+  QUINTE.tonica.setAttribute("y2", ty1.toFixed(2));
+
+  const [mx0, my0] = puntoQuinte(iPoi, Q_r - Q_VANO * 0.52);
+  const [mx1, my1] = puntoQuinte(iPoi, Q_r);
+  QUINTE.meta.setAttribute("x1", mx0.toFixed(2));
+  QUINTE.meta.setAttribute("y1", my0.toFixed(2));
+  QUINTE.meta.setAttribute("x2", mx1.toFixed(2));
+  QUINTE.meta.setAttribute("y2", my1.toFixed(2));
+
+  for (let k = 0; k < 12; k++) {
+    const inUso = ((k - iQui + 12) % 12) <= 4;
+    const eTonica = k === iQui;
+    /* La tacca della tonica è più lunga e più scura: si riscrive il capo
+       interno invece di tenere dodici tacche di due misure.               */
+    const tacca = QUINTE.tacche[k];
+    const [x, y] = puntoQuinte(k, eTonica ? Q_R - 9 : Q_R - 4);
+    tacca.setAttribute("x1", x.toFixed(2));
+    tacca.setAttribute("y1", y.toFixed(2));
+    tacca.setAttribute("class", eTonica ? "quinteTaccaTonica" : "quinteTacca");
+
+    const b = QUINTE.note[k];
+    b.textContent = tonalitaName(CIRCOLO[k]);
+    b.classList.toggle("tonica", eTonica);
+    b.classList.toggle("inUso", inUso && !eTonica);
+    b.classList.toggle("meta", !ferma && k === iPoi && !eTonica);
+    /* Scegliere si può solo con l'ancora alzata, e `disabled` lo dice anche a
+       chi la pagina la ascolta invece di guardarla.                       */
+    b.disabled = !ferma;
+    b.setAttribute("aria-pressed", eTonica ? "true" : "false");
+    b.setAttribute("aria-label", T("a11y.vaiIn", { n: tonalitaName(CIRCOLO[k]) }));
+  }
+
+  ANCORA.dove.textContent = T("ton.dove") + " ";
+  ANCORA.nome.textContent = T(ferma ? "modo.ancora" : "modo.deriva");
+  ANCORA.b.classList.toggle("spento", ferma);
+  ANCORA.b.setAttribute("aria-pressed", ferma ? "true" : "false");
+  ANCORA.b.title = T(ferma ? "ton.ancoraAria" : "ton.derivaAria");
+}
+
 /* --- i cinque cursori dei tessuti -------------------------------------------
    A differenza di quelli delle frasi, questi non hanno bisogno di smussatura:
    un tessuto riceve il suo inviluppo nell'istante in cui viene prenotato, e
@@ -582,6 +804,7 @@ $("enter").addEventListener("keydown", e => {
 });
 
 applyI18n();
+syncQuinte(true);         // il circolo e il segno dell'ancora, la prima volta
 onRealignChange();
 onDroniChange();          // aggiorna anche le due righe di stato
 DPARAMS.forEach(k => { $("d_" + k).value = D[k]; });
